@@ -144,6 +144,14 @@ time.sleep(60)
             self.assertEqual(existing.read_text(), 'previous successful output')
             self.assertTrue(unrelated.exists())
 
+    def test_success_without_output_requires_explicit_skip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run = VideoRunFiles(directory, Path(directory) / 'output')
+            with self.assertRaises(RuntimeError):
+                run.publish()
+            run.publish(allow_missing=True)
+            run.cleanup()
+
     def test_only_success_publishes_mux(self):
         with tempfile.TemporaryDirectory() as directory:
             run = VideoRunFiles(directory, Path(directory) / 'output')

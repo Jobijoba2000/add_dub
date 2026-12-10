@@ -256,7 +256,7 @@ class VoicePicker(QWidget):
                 return
             self.loading = False
             self.voices = voices or []
-            if self.voices:
+            if self.voices and engine != 'edge':
                 self.cache[engine] = self.voices
             self.populate(error)
         if engine in self.cache:

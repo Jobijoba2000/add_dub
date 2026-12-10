@@ -57,12 +57,12 @@ class VideoRunFiles:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.partial = self.output_dir / f'.add_dub-{uuid.uuid4().hex}.partial.mkv'
 
-    def publish(self):
+    def publish(self, *, allow_missing=False):
         manifest = self.work / 'result.json'
         if not manifest.exists():
-            if self.partial.exists():
+            if not allow_missing or self.partial.exists():
                 raise RuntimeError(ui('Mixage incomplet : la sortie ne sera pas publiée.'))
-            return  # Sortie existante ignorée ou vérification seule.
+            return
         result = json.loads(manifest.read_text(encoding='utf-8'))
         destination = Path(result['destination']).resolve()
         if destination.parent != self.output_dir or destination.suffix.lower() != '.mkv':

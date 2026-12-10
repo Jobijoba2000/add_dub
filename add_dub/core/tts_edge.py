@@ -23,6 +23,25 @@ except Exception:
 # Fallback local si aucune voix Edge n'est listable
 DEFAULT_EDGE_VOICE = "fr-FR-HenriNeural"
 
+# Ces voix restent utilisables en synthèse même si le catalogue Edge les omet.
+_UNLISTED_VOICES = {
+    "de-DE": {
+        "de-DE-AmalaNeural": "Amala",
+        "de-DE-ConradNeural": "Conrad",
+        "de-DE-FlorianMultilingualNeural": "Florian (Multilingual)",
+        "de-DE-KatjaNeural": "Katja",
+        "de-DE-KillianNeural": "Killian",
+        "de-DE-SeraphinaMultilingualNeural": "Seraphina (Multilingual)",
+    },
+    "fr-FR": {
+        "fr-FR-DeniseNeural": "Denise",
+        "fr-FR-EloiseNeural": "Éloïse",
+        "fr-FR-HenriNeural": "Henri",
+        "fr-FR-RemyMultilingualNeural": "Rémi (multilingue)",
+        "fr-FR-VivienneMultilingualNeural": "Vivienne (multilingue)",
+    },
+}
+
 
 def _require_edge_tts():
     from add_dub.io.work import is_offline
@@ -104,6 +123,13 @@ def list_available_voices() -> List[Dict]:
     try:
         lst = asyncio.run(_edge_list_voices_async())
         if lst:
+            ids = {voice["id"].casefold() for voice in lst}
+            lst.extend(
+                {"id": voice_id, "display_name": name, "lang": region}
+                for region, voices in _UNLISTED_VOICES.items()
+                for voice_id, name in voices.items()
+                if voice_id.casefold() not in ids
+            )
             _VOICE_CACHE = lst
             return _VOICE_CACHE
     except Exception:

@@ -258,6 +258,9 @@ class Application(CaptionWindow):
         dialog = ConfigureDialog(self.jobs[index], self.tasks, self)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.jobs[index] = dialog.job
+            for video in dialog.job.videos:
+                self.video_states.pop((index, video.path), None)
+                self.video_errors.pop((index, video.path), None)
             self.refresh()
         dialog.deleteLater()
 
@@ -329,7 +332,8 @@ class Application(CaptionWindow):
                 tree = item.treeWidget()
                 tree.takeTopLevelItem(tree.indexOfTopLevelItem(item))
         for key, (job, video) in desired.items():
-            state = ui('Terminé') if video.path in job.completed else self.video_states.get(key, ui('En attente'))
+            default_state = ui('Terminé') if video.path in job.completed else ui('En attente')
+            state = self.video_states.get(key, default_state)
             tree = self.finished_queue if video.path in job.completed else self.queue
             item = self.rows.get(key)
             if item is None:
@@ -484,6 +488,8 @@ class Application(CaptionWindow):
         self.pending = pending
         for index, video, _ in skipped:
             self.jobs[index].completed.add(video.path)
+            self.video_states[(index, video.path)] = ui('Sortie existante')
+            self.video_errors.pop((index, video.path), None)
         for job in self.jobs:
             if job.selected and all(v.path in job.completed for v in job.selected):
                 job.status = ui('Terminé')
@@ -494,7 +500,8 @@ class Application(CaptionWindow):
             self.started_at = None
             self.active_key = None
             self.update_totals()
-            self.status.setText(ui('Toutes les vidéos sont déjà terminées ; aucun traitement à lancer.'))
+            self.status.setText(ui('Sorties existantes conservées. Aucun doublage lancé.') if skipped else
+                                ui('Toutes les vidéos sont déjà terminées ; aucun traitement à lancer.'))
             self.refresh()
             return
         self.running = True
@@ -605,24 +612,31 @@ class Application(CaptionWindow):
         self.consume_output(tail, final=True)
         index, video, command = self.pending[self.position]
         job = self.jobs[index]
+        key = (index, video.path)
+        dry_run = '--dry-run' in command
         try:
             if self.run_files:
-                if code == 0 and exit_status == QProcess.ExitStatus.NormalExit:
-                    self.run_files.publish()
-                self.run_files.cleanup()
-                self.run_files = None
-        except (OSError, ValueError, RuntimeError) as exc:
+                try:
+                    if code == 0 and exit_status == QProcess.ExitStatus.NormalExit:
+                        self.run_files.publish(allow_missing=self.file_skipped or dry_run)
+                finally:
+                    self.run_files.cleanup()
+                    self.run_files = None
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
             code = 1
             self.log_lines.append(f'{ui('Erreur de finalisation : ')}{exc}')
         if code == 0 and exit_status == QProcess.ExitStatus.NormalExit:
             job.completed.add(video.path)
+            self.video_errors.pop(key, None)
+            self.video_states[key] = (ui('Sortie existante') if self.file_skipped else
+                                      ui('Vérification seule') if dry_run else ui('Terminé'))
         else:
             self.failed_jobs.add(index)
             self.log_lines.append(f'{ui('Échec de ')}{Path(video.path).name} (code {code}).')
-            self.video_errors[(index, video.path)] = '\n'.join(list(self.log_lines)[-25:])
-        self.video_states[(index, video.path)] = ui('Terminé') if video.path in job.completed else ui('Erreur')
+            self.video_errors[key] = '\n'.join(list(self.log_lines)[-25:])
+            self.video_states[key] = ui('Erreur')
         if (code == 0 and exit_status == QProcess.ExitStatus.NormalExit
-                and not self.file_skipped and not getattr(job, 'dry_run', False)):
+                and not self.file_skipped and not dry_run):
             self.durations.append(time.monotonic() - self.file_started_at)
         self.position += 1
         self.active_key = None

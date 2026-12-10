@@ -137,6 +137,14 @@ MESSAGES = {
         'Beim Deaktivieren bleiben die Einstellungen für die nächste Aktivierung erhalten. CTranslate2 übersetzt lokal; Google erhält den zu übersetzenden Text.',
         'La disattivazione mantiene le impostazioni per la prossima attivazione. CTranslate2 traduce localmente; Google riceve il testo da tradurre.',
     ),
+    'Sortie existante': ('Existing output', 'Salida existente', 'Vorhandene Ausgabe', 'File di uscita esistente'),
+    'Vérification seule': ('Check only', 'Solo comprobación', 'Nur Prüfung', 'Solo verifica'),
+    'Sorties existantes conservées. Aucun doublage lancé.': (
+        'Existing outputs kept. No dubbing was started.',
+        'Se conservaron las salidas existentes. No se inició ningún doblaje.',
+        'Vorhandene Ausgaben wurden beibehalten. Es wurde keine Vertonung gestartet.',
+        'I file di uscita esistenti sono stati conservati. Nessun doppiaggio avviato.',
+    ),
     'Mixage incomplet : la sortie ne sera pas publiée.': (
         'Incomplete mix: the output will not be published.',
         'Mezcla incompleta: no se guardará el archivo de salida final.',

@@ -10,7 +10,9 @@ def main(argv=None):
                            description='Compiler add_dub et préparer sa distribution Windows.')
     print('=== Compilation de add_dub avec PyInstaller ===', flush=True)
     commands = [
-        [sys.executable, '-c', 'from PySide6 import QtWidgets; import PyInstaller, ctranslate2, sentencepiece'],
+        [sys.executable, '-m', 'pip', 'install', '--disable-pip-version-check', '--no-input',
+         '--require-hashes', '-r', 'requirements.lock.txt'],
+        [sys.executable, '-c', 'from PySide6 import QtWidgets; import PyInstaller, ctranslate2, edge_tts, sentencepiece'],
         [sys.executable, 'scripts/prepare_tools.py'],
         [sys.executable, 'scripts/build_app_icon.py'],
         [sys.executable, '-m', 'PyInstaller', '--clean', '--noconfirm', 'add_dub.spec'],

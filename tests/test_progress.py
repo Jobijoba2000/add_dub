@@ -102,7 +102,7 @@ class ProgressTests(unittest.TestCase):
         script = "from add_dub.progress import stage, emit; stage('audio'); emit('progress',value=50); stage('mux'); emit('progress',value=100)"
         window.jobs = [SimpleNamespace(selected=[video], status='En attente', completed=set(),
                                        output_for=lambda v: 'output',
-                                       commands=lambda: [(video, [sys.executable, '-c', script])])]
+                                       commands=lambda: [(video, [sys.executable, '-c', script, '--dry-run'])])]
         try:
             window.start()
             deadline = time.monotonic() + 10
@@ -112,7 +112,7 @@ class ProgressTests(unittest.TestCase):
             self.assertFalse(window.running)
             self.assertEqual(window.jobs[0].completed, {video.path})
             self.assertEqual(window.progress.value(), 1000)
-            self.assertEqual(window.finished_queue.topLevelItem(0).text(2), ui('Terminé'))
+            self.assertEqual(window.finished_queue.topLevelItem(0).text(2), ui('Vérification seule'))
             self.assertEqual(window.queue.topLevelItemCount(), 0)
             self.assertFalse(window.start_button.isEnabled())
             self.assertNotIn('@@ADD_DUB_PROGRESS@@', '\n'.join(window.log_lines))
